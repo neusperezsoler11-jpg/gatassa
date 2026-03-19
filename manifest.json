@@ -1,0 +1,22 @@
+{
+  "name": "Autoescuela Gatassa — Tickets",
+  "short_name": "Gatassa",
+  "description": "Gestión de tickets de prácticas",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1a73e8",
+  "theme_color": "#1a73e8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f697.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f697.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

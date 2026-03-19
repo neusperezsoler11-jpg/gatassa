@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a73e8">
+<title>Gatassa Tickets</title>
+<link rel="manifest" href="manifest.json">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --azul:#1a73e8;--azul-dark:#0d47a1;--verde:#34a853;
+  --rojo:#ea4335;--gris:#5f6368;--gris-claro:#f1f3f4;
+  --sombra:0 2px 12px rgba(0,0,0,0.12);--radio:14px;
+}
+html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--gris-claro);color:#202124;overflow-x:hidden;}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;flex-direction:column;animation:fadeIn .25s ease;}
+.screen.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--azul);color:#fff;padding:16px 20px;display:flex;
+  align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:var(--sombra);}
+.topbar h1{font-size:1.1rem;font-weight:600;flex:1;}
+.topbar .btn-back{background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;padding:2px 6px;}
+.topbar .btn-out{background:rgba(255,255,255,.2);border:none;color:#fff;
+  font-size:.8rem;cursor:pointer;padding:6px 12px;border-radius:20px;}
+
+/* ── LOGIN ── */
+#s-login{background:linear-gradient(150deg,var(--azul-dark),var(--azul));
+  justify-content:center;align-items:center;padding:24px;}
+.login-box{background:#fff;border-radius:24px;padding:32px 24px;
+  width:100%;max-width:380px;box-shadow:0 8px 40px rgba(0,0,0,.2);}
+.login-logo{font-size:3.5rem;text-align:center;margin-bottom:6px;}
+.login-box h2{text-align:center;font-size:1.3rem;color:var(--azul-dark);margin-bottom:4px;}
+.login-sub{text-align:center;color:var(--gris);font-size:.85rem;margin-bottom:22px;}
+
+.tabs{display:flex;background:var(--gris-claro);border-radius:10px;padding:4px;gap:4px;margin-bottom:20px;}
+.tab{flex:1;padding:9px;border:none;border-radius:8px;background:none;cursor:pointer;
+  font-size:.85rem;font-weight:500;color:var(--gris);transition:all .2s;}
+.tab.active{background:#fff;color:var(--azul);box-shadow:var(--sombra);}
+
+/* ── CAMPOS ── */
+.campo{margin-bottom:14px;}
+.campo label{display:block;font-size:.78rem;font-weight:600;color:var(--gris);
+  margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.campo input,.campo select{width:100%;padding:12px 14px;border:2px solid #e0e0e0;
+  border-radius:10px;font-size:1rem;outline:none;transition:border-color .2s;background:#fff;}
+.campo input:focus,.campo select:focus{border-color:var(--azul);}
+
+/* ── BOTONES ── */
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;
+  font-size:1rem;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;}
+.btn-p{background:var(--azul);color:#fff;}
+.btn-p:active{background:var(--azul-dark);transform:scale(.98);}
+.btn-g{background:#fff;color:var(--verde);border:2px solid var(--verde);}
+.btn-g:active{background:#e6f4ea;}
+.btn-grey{background:var(--gris-claro);color:var(--gris);}
+#login-error{color:var(--rojo);text-align:center;margin-top:10px;font-size:.85rem;min-height:20px;}
+
+/* ── HOME ── */
+.home-body{padding:20px;display:flex;flex-direction:column;gap:14px;}
+.card{background:#fff;border-radius:var(--radio);padding:20px;box-shadow:var(--sombra);}
+.card-title{font-size:.9rem;color:var(--gris);margin-bottom:14px;font-weight:600;}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.menu-item{background:#fff;border:2px solid #e8eaed;border-radius:var(--radio);padding:22px 12px;
+  text-align:center;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;
+  align-items:center;gap:8px;}
+.menu-item:active{border-color:var(--azul);background:#e8f0fe;}
+.menu-item .mi-icon{font-size:2.2rem;}
+.menu-item span{font-size:.8rem;font-weight:600;color:var(--gris);}
+
+/* ── CREAR ── */
+.screen-body{padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+.qty-row{display:flex;align-items:center;gap:14px;margin-top:6px;}
+.qty-btn{width:46px;height:46px;border:2px solid var(--azul);border-radius:10px;
+  background:none;font-size:1.4rem;color:var(--azul);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;}
+.qty-num{font-size:1.8rem;font-weight:700;color:var(--azul);min-width:40px;text-align:center;}
+
+/* ── RESULTADO ── */
+.ticket-list{padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;}
+.t-card{background:#fff;border-radius:var(--radio);padding:14px;box-shadow:var(--sombra);
+  display:flex;align-items:center;gap:14px;}
+.t-info h4{font-size:.9rem;margin-bottom:2px;}
+.t-info p{font-size:.8rem;color:var(--gris);margin-bottom:1px;}
+.t-info .t-id{font-size:.7rem;color:#aaa;font-family:monospace;}
+.acciones{padding:14px 16px;display:flex;flex-direction:column;gap:8px;
+  background:var(--gris-claro);border-top:1px solid #ddd;position:sticky;bottom:0;}
+
+/* ── HISTORIAL ── */
+.filtros{padding:10px 14px;display:flex;gap:8px;overflow-x:auto;
+  background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0;}
+.chip{padding:6px 14px;border-radius:20px;border:2px solid #e0e0e0;background:#fff;
+  font-size:.8rem;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.chip.active{border-color:var(--azul);background:#e8f0fe;color:var(--azul);font-weight:600;}
+.hist-list{padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;}
+.h-item{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--sombra);
+  display:flex;align-items:center;gap:12px;}
+.badge{padding:4px 10px;border-radius:20px;font-size:.72rem;font-weight:600;white-space:nowrap;}
+.badge-usado{background:#e6f4ea;color:var(--verde);}
+.badge-pend{background:#fef7e0;color:#b06000;}
+.h-info{flex:1;min-width:0;}
+.h-info h4{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.h-info p{font-size:.75rem;color:var(--gris);}
+
+/* ── RESUMEN ── */
+.res-table{width:100%;border-collapse:collapse;font-size:.9rem;}
+.res-table th{background:var(--azul);color:#fff;padding:10px 12px;text-align:left;}
+.res-table td{padding:10px 12px;border-bottom:1px solid #e0e0e0;}
+.res-table tr:hover td{background:#f8f9ff;}
+.res-num{font-size:1.4rem;font-weight:700;color:var(--azul);text-align:center;}
+
+/* ── ESCÁNER ── */
+#s-scanner{background:#000;}
+.scanner-wrap{flex:1;position:relative;overflow:hidden;}
+#qr-reader{width:100%;height:100%;position:absolute;top:0;left:0;}
+#qr-reader video{object-fit:cover;width:100%;height:100%;}
+.scan-overlay{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;pointer-events:none;}
+.scan-box{width:240px;height:240px;border:3px solid rgba(255,255,255,.9);border-radius:16px;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.5);}
+.scan-hint{color:#fff;font-size:.9rem;margin-top:18px;text-align:center;
+  padding:0 20px;text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.scan-bottom{background:#111;padding:18px 20px;}
+.scan-profe{color:#888;font-size:.8rem;text-align:center;}
+.scan-profe strong{color:#fff;}
+
+/* ── MODAL VALIDACIÓN ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);
+  display:flex;align-items:center;justify-content:center;z-index:100;padding:24px;}
+.modal-box{background:#fff;border-radius:24px;padding:32px 24px;text-align:center;
+  width:100%;max-width:340px;box-shadow:0 16px 60px rgba(0,0,0,.4);}
+.modal-icon{font-size:4rem;margin-bottom:10px;}
+.modal-box h3{font-size:1.4rem;margin-bottom:8px;}
+.modal-box p{color:var(--gris);font-size:.88rem;margin-bottom:4px;}
+.modal-info{background:var(--gris-claro);border-radius:10px;padding:12px;margin:14px 0;}
+.modal-info strong{display:block;font-size:1.05rem;}
+.modal-info span{color:var(--gris);font-size:.85rem;}
+
+/* ── LOADER ── */
+.loader-bg{position:fixed;inset:0;background:rgba(255,255,255,.88);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;}
+.spinner{width:48px;height:48px;border:4px solid var(--gris-claro);
+  border-top-color:var(--azul);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-txt{margin-top:14px;color:var(--gris);font-size:.9rem;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(14px);
+  background:#202124;color:#fff;padding:11px 20px;border-radius:10px;font-size:.88rem;
+  z-index:999;opacity:0;transition:all .3s;white-space:nowrap;max-width:90vw;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:60px 20px;color:var(--gris);}
+.empty .ei{font-size:3rem;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<!-- ════════════ LOGIN ════════════ -->
+<div id="s-login" class="screen active">
+  <div class="login-box">
+    <div class="login-logo">🚗</div>
+    <h2>Autoescuela Gatassa</h2>
+    <p class="login-sub">Gestión de tickets de prácticas</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="setRol('admin',this)">👑 Admin</button>
+      <button class="tab" onclick="setRol('profesor',this)">🎓 Profesor</button>
+    </div>
+
+    <div id="f-admin">
+      <div class="campo">
+        <label>Contraseña</label>
+        <input type="password" id="admin-pass" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+
+    <div id="f-profesor" style="display:none">
+      <div class="campo">
+        <label>Tu nombre</label>
+        <select id="profe-nombre">
+          <option value="">Selecciona tu nombre…</option>
+          <option>Diego Padre</option>
+          <option>Diego Hijo</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Tu PIN</label>
+        <input type="password" id="profe-pin" placeholder="•••••"
+          inputmode="numeric" maxlength="8"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+
+    <button class="btn btn-p" onclick="doLogin()">Entrar →</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<!-- ════════════ HOME ADMIN ════════════ -->
+<div id="s-home" class="screen">
+  <div class="topbar">
+    <h1>🚗 Gatassa</h1>
+    <button class="btn-out" onclick="logout()">Salir</button>
+  </div>
+  <div class="home-body">
+    <div class="card">
+      <div class="card-title">👋 Hola, <span id="home-nombre"></span></div>
+      <div class="menu-grid">
+        <div class="menu-item" onclick="irA('s-crear')">
+          <div class="mi-icon">🎟️</div><span>Crear Tickets</span>
+        </div>
+        <div class="menu-item" onclick="abrirScanner()">
+          <div class="mi-icon">📷</div><span>Escanear QR</span>
+        </div>
+        <div class="menu-item" onclick="abrirHistorial()">
+          <div class="mi-icon">📋</div><span>Historial</span>
+        </div>
+        <div class="menu-item" onclick="abrirResumen()">
+          <div class="mi-icon">📊</div><span>Resumen Semanal</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ CREAR TICKETS ════════════ -->
+<div id="s-crear" class="screen">
+  <div class="topbar">
+    <button class="btn-back" onclick="irA('s-home')">‹</button>
+    <h1>🎟️ Crear Tickets</h1>
+  </div>
+  <div class="screen-body">
+    <div class="card">
+      <div class="campo">
+        <label>Nombre del Alumno</label>
+        <input type="text" id="c-alumno" placeholder="Nombre y apellidos" autocomplete="name">
+      </div>
+      <div class="campo">
+        <label>Tipo de Permiso</label>
+        <select id="c-permiso">
+          <option value="B">🚗 Permiso B — Coche</option>
+          <option value="A2">🏍️ Permiso A2 — Moto 35kW</option>
+          <option value="A">🏍️ Permiso A — Moto</option>
+          <option value="AM">🛵 Permiso AM — Ciclomotor</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Número de Tickets</label>
+        <div class="qty-row">
+          <button class="qty-btn" onclick="chgQty(-1)">−</button>
+          <div class="qty-num" id="qty-num">5</div>
+          <button class="qty-btn" onclick="chgQty(+1)">+</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-p" onclick="crearTickets()">✨ Generar Tickets</button>
+  </div>
+</div>
+
+<!-- ════════════ RESULTADO ════════════ -->
+<div id="s-resultado" class="screen">
+  <div class="topbar">
+    <button class="btn-back" onclick="irA('s-crear')">‹</button>
+    <h1>Tickets Generados</h1>
+  </div>
+  <div id="res-header" style="padding:14px 16px 0;"></div>
+  <div class="ticket-list" id="ticket-list"></div>
+  <div class="acciones">
+    <button class="btn btn-g" onclick="compartir()">📤 Compartir por WhatsApp</button>
+    <button class="btn btn-grey" onclick="descargarPDF()">⬇️ Descargar PDF</button>
+  </div>
+</div>
+
+<!-- ════════════ HISTORIAL ════════════ -->
+<div id="s-historial" class="screen">
+  <div class="topbar">
+    <button class="btn-back" onclick="irA('s-home')">‹</button>
+    <h1>📋 Historial</h1>
+  </div>
+  <div class="filtros">
+    <button class="chip active" onclick="filtrar('todos',this)">Todos</button>
+    <button class="chip" onclick="filtrar('Pendiente',this)">Pendientes</button>
+    <button class="chip" onclick="filtrar('Usado',this)">Usados</button>
+    <button class="chip" onclick="filtrar('B',this)">Coche B</button>
+    <button class="chip" onclick="filtrar('A2',this)">Moto A2</button>
+  </div>
+  <div class="hist-list" id="hist-list"></div>
+</div>
+
+<!-- ════════════ RESUMEN ════════════ -->
+<div id="s-resumen" class="screen">
+  <div class="topbar">
+    <button class="btn-back" onclick="irA('s-home')">‹</button>
+    <h1>📊 Resumen Semanal</h1>
+  </div>
+  <div class="screen-body" id="resumen-body">
+    <div class="empty"><div class="ei">⏳</div><p>Cargando…</p></div>
+  </div>
+</div>
+
+<!-- ════════════ ESCÁNER ════════════ -->
+<div id="s-scanner" class="screen">
+  <div class="topbar" style="background:#111;">
+    <button class="btn-back" onclick="pararScanner()">‹</button>
+    <h1>📷 Escanear Ticket</h1>
+    <button class="btn-out" onclick="logout()">Salir</button>
+  </div>
+  <div class="scanner-wrap">
+    <div id="qr-reader"></div>
+    <div class="scan-overlay">
+      <div class="scan-box"></div>
+      <p class="scan-hint">Centra el código QR del ticket en el recuadro</p>
+    </div>
+  </div>
+  <div class="scan-bottom">
+    <p class="scan-profe">Profesor: <strong id="scan-nombre"></strong></p>
+  </div>
+</div>
+
+<!-- ════════════ MODAL VALIDACIÓN ════════════ -->
+<div id="modal-val" class="modal-bg" style="display:none">
+  <div class="modal-box">
+    <div class="modal-icon" id="val-icon"></div>
+    <h3 id="val-titulo"></h3>
+    <div class="modal-info" id="val-info"></div>
+    <p id="val-extra" style="font-size:.8rem;color:var(--gris);"></p>
+    <div style="margin-top:20px;">
+      <button class="btn btn-p" onclick="cerrarModal()">Siguiente ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ LOADER ════════════ -->
+<div id="loader" class="loader-bg" style="display:none">
+  <div class="spinner"></div>
+  <p class="loader-txt" id="loader-txt">Procesando…</p>
+</div>
+
+<!-- ════════════ TOAST ════════════ -->
+<div id="toast" class="toast"></div>
+
+<!-- ════════════ QR offscreen ════════════ -->
+<div id="qr-off" style="position:absolute;left:-9999px;top:-9999px;visibility:hidden;"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  ⚙️  CONFIGURACIÓN — pon aquí la URL de Apps Script
+//  (la obtendrás después de desplegar)
+// ══════════════════════════════════════════════
+const API_URL = 'PON_AQUI_LA_URL_DE_APPS_SCRIPT';
+
+// ── Estado global ──
+const S = {
+  rol: 'admin',
+  nombre: '',
+  adminPass: '',
+  tickets: [],       // tickets recién creados
+  alumno: '',
+  permiso: '',
+  historial: [],
+  escaneando: false
+};
+
+let qty = 5;
+let qrScanner = null;
+
+// ══════════════════════════════════════════════
+//  NAVEGACIÓN
+// ══════════════════════════════════════════════
+function irA(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  API
+// ══════════════════════════════════════════════
+async function api(payload) {
+  try {
+    const body = new URLSearchParams({ data: JSON.stringify(payload) });
+    const res  = await fetch(API_URL, { method: 'POST', body });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: 'Error de conexión: ' + e.message };
+  }
+}
+
+// ══════════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════════
+function setRol(rol, btn) {
+  S.rol = rol;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('f-admin').style.display   = rol === 'admin'    ? '' : 'none';
+  document.getElementById('f-profesor').style.display= rol === 'profesor' ? '' : 'none';
+  document.getElementById('login-error').textContent  = '';
+}
+
+async function doLogin() {
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  let payload = { action: 'login', rol: S.rol };
+
+  if (S.rol === 'admin') {
+    payload.password = document.getElementById('admin-pass').value;
+  } else {
+    payload.nombre = document.getElementById('profe-nombre').value;
+    payload.pin    = document.getElementById('profe-pin').value;
+  }
+
+  mostrarLoader('Iniciando sesión…');
+  const r = await api(payload);
+  ocultarLoader();
+
+  if (r.ok) {
+    S.nombre = r.nombre;
+    if (r.rol === 'admin') {
+      S.adminPass = payload.password;
+      document.getElementById('home-nombre').textContent = r.nombre;
+      irA('s-home');
+    } else {
+      abrirScanner();
+    }
+  } else {
+    errEl.textContent = '❌ ' + (r.error || 'Error de acceso');
+  }
+}
+
+function logout() {
+  pararScanner();
+  S.nombre = ''; S.adminPass = '';
+  irA('s-login');
+}
+
+// ══════════════════════════════════════════════
+//  CREAR TICKETS
+// ══════════════════════════════════════════════
+function chgQty(d) {
+  qty = Math.max(1, Math.min(30, qty + d));
+  document.getElementById('qty-num').textContent = qty;
+}
+
+async function crearTickets() {
+  const alumno  = document.getElementById('c-alumno').value.trim();
+  const permiso = document.getElementById('c-permiso').value;
+  if (!alumno) { toast('⚠️ Escribe el nombre del alumno'); return; }
+
+  mostrarLoader('Generando tickets…');
+  const r = await api({ action:'crearTickets', alumno, permiso, cantidad: qty, adminPassword: S.adminPass });
+  ocultarLoader();
+
+  if (!r.ok) { toast('❌ ' + r.error); return; }
+
+  S.tickets = r.tickets;
+  S.alumno  = alumno;
+  S.permiso = permiso;
+
+  renderResultado();
+  irA('s-resultado');
+}
+
+function renderResultado() {
+  const fecha = new Date().toLocaleDateString('es-ES');
+  document.getElementById('res-header').innerHTML = `
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;margin-bottom:6px;">🎟️</div>
+      <strong style="font-size:1.15rem;">${S.tickets.length} ticket${S.tickets.length>1?'s':''} creados</strong>
+      <p style="color:var(--gris);font-size:.85rem;margin-top:4px;">${S.alumno} · Permiso ${S.permiso} · ${fecha}</p>
+    </div>`;
+
+  const cont = document.getElementById('ticket-list');
+  cont.innerHTML = '';
+  S.tickets.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 't-card';
+    div.innerHTML = `
+      <div id="qr-m-${i}" style="flex-shrink:0;"></div>
+      <div class="t-info">
+        <h4>Ticket ${i+1} de ${S.tickets.length}</h4>
+        <p><strong>${S.alumno}</strong> · Permiso ${S.permiso}</p>
+        <p>${fecha}</p>
+        <span class="t-id">${t.id}</span>
+      </div>`;
+    cont.appendChild(div);
+    new QRCode(document.getElementById('qr-m-'+i), {
+      text: t.qrData, width: 72, height: 72,
+      colorDark:'#000', colorLight:'#fff', correctLevel: QRCode.CorrectLevel.M
+    });
+  });
+}
+
+// ══════════════════════════════════════════════
+//  PDF — genera y devuelve como blob
+// ══════════════════════════════════════════════
+async function generarPDFBlob() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const fecha = new Date().toLocaleDateString('es-ES');
+  const POR_PAG = 4;
+
+  // Pre-generar QRs como dataURL
+  const qrOff = document.getElementById('qr-off');
+  const qrURLs = [];
+  for (const t of S.tickets) {
+    qrOff.innerHTML = '';
+    const tmp = document.createElement('div');
+    qrOff.appendChild(tmp);
+    new QRCode(tmp, { text: t.qrData, width: 200, height: 200,
+      colorDark:'#000', colorLight:'#fff', correctLevel: QRCode.CorrectLevel.H });
+    await new Promise(r => setTimeout(r, 150));
+    const canvas = tmp.querySelector('canvas');
+    qrURLs.push(canvas ? canvas.toDataURL('image/png') : null);
+  }
+
+  for (let i = 0; i < S.tickets.length; i++) {
+    if (i > 0 && i % POR_PAG === 0) doc.addPage();
+    const col = i % 2;
+    const row = Math.floor((i % POR_PAG) / 2);
+    const x   = 8  + col * 100;
+    const y   = 10 + row * 135;
+    const W   = 94; const H = 128;
+
+    // Marco
+    doc.setDrawColor(26, 115, 232);
+    doc.setLineWidth(0.6);
+    doc.roundedRect(x, y, W, H, 4, 4);
+
+    // Header azul
+    doc.setFillColor(26, 115, 232);
+    doc.roundedRect(x, y, W, 16, 4, 4, 'F');
+    doc.rect(x, y + 10, W, 6, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('AUTOESCUELA GATASSA', x + W/2, y + 10, { align: 'center' });
+
+    // Subtítulo
+    doc.setFillColor(240, 246, 255);
+    doc.rect(x, y + 16, W, 10, 'F');
+    doc.setTextColor(26, 115, 232);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text('TICKET DE PRÁCTICAS', x + W/2, y + 22.5, { align: 'center' });
+
+    // Datos alumno
+    doc.setTextColor(80, 80, 80);
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Alumno:', x + 6, y + 33);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(30, 30, 30);
+    doc.setFontSize(9);
+    doc.text(S.alumno, x + 6, y + 39);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80, 80, 80);
+    doc.setFontSize(7.5);
+    doc.text('Permiso:', x + 6, y + 47);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(30, 30, 30);
+    doc.setFontSize(9);
+    doc.text('Permiso ' + S.permiso, x + 6, y + 53);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80, 80, 80);
+    doc.setFontSize(7.5);
+    doc.text('Fecha emisión: ' + fecha, x + 6, y + 61);
+
+    // QR
+    if (qrURLs[i]) {
+      doc.addImage(qrURLs[i], 'PNG', x + W/2 - 25, y + 66, 50, 50);
+    }
+
+    // ID
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(150, 150, 150);
+    doc.setFontSize(6.5);
+    doc.text(S.tickets[i].id, x + W/2, y + 120, { align: 'center' });
+
+    // Footer strip
+    doc.setFillColor(26, 115, 232);
+    doc.rect(x, y + H - 7, W, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Válido para 1 práctica · No transferible', x + W/2, y + H - 2.5, { align: 'center' });
+  }
+
+  return doc.output('blob');
+}
+
+async function descargarPDF() {
+  mostrarLoader('Generando PDF…');
+  const blob = await generarPDFBlob();
+  ocultarLoader();
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'tickets_' + S.alumno.replace(/ /g,'_') + '.pdf';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function compartir() {
+  mostrarLoader('Preparando para compartir…');
+  const blob = await generarPDFBlob();
+  ocultarLoader();
+
+  const file = new File([blob], 'tickets_' + S.alumno.replace(/ /g,'_') + '.pdf', { type: 'application/pdf' });
+
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'Tickets de Prácticas — ' + S.alumno,
+        text: `Hola! Te envío ${S.tickets.length} ticket${S.tickets.length>1?'s':''} de prácticas para el permiso ${S.permiso}. 🚗`
+      });
+    } catch(e) { if (e.name !== 'AbortError') toast('No se pudo compartir'); }
+  } else {
+    // Fallback: descargar + abrir WhatsApp
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tickets_' + S.alumno.replace(/ /g,'_') + '.pdf';
+    a.click();
+    setTimeout(() => {
+      const msg = encodeURIComponent(`Hola! Adjunto ${S.tickets.length} ticket${S.tickets.length>1?'s':''} de prácticas para ${S.alumno} (Permiso ${S.permiso}). Guarda el PDF. 🚗`);
+      window.open('https://wa.me/?text=' + msg, '_blank');
+    }, 800);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  HISTORIAL
+// ══════════════════════════════════════════════
+async function abrirHistorial() {
+  irA('s-historial');
+  document.getElementById('hist-list').innerHTML =
+    '<div class="empty"><div class="ei">⏳</div><p>Cargando…</p></div>';
+
+  const r = await api({ action:'obtenerTickets', adminPassword: S.adminPass });
+  if (!r.ok) { toast('❌ ' + r.error); return; }
+
+  S.historial = r.tickets.reverse(); // más recientes primero
+  renderHistorial('todos');
+}
+
+function filtrar(f, btn) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistorial(f);
+}
+
+function renderHistorial(filtro) {
+  let lista = S.historial;
+  if (filtro !== 'todos') lista = lista.filter(t => t.estado === filtro || t.permiso === filtro);
+
+  const cont = document.getElementById('hist-list');
+  if (!lista.length) {
+    cont.innerHTML = '<div class="empty"><div class="ei">📭</div><p>Sin resultados</p></div>';
+    return;
+  }
+
+  cont.innerHTML = lista.map(t => `
+    <div class="h-item">
+      <div class="h-info">
+        <h4>${t.alumno}</h4>
+        <p>Permiso ${t.permiso} · ${t.fecha} · <span style="font-family:monospace;font-size:.7rem;">${t.id}</span></p>
+        ${t.estado==='Usado' ? `<p style="font-size:.72rem;color:var(--gris);">✓ ${t.profesor} · ${t.fechaUso}</p>` : ''}
+      </div>
+      <span class="badge ${t.estado==='Usado'?'badge-usado':'badge-pend'}">
+        ${t.estado==='Usado'?'✅ Usado':'🟡 Pendiente'}
+      </span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+//  RESUMEN SEMANAL
+// ══════════════════════════════════════════════
+async function abrirResumen() {
+  irA('s-resumen');
+  const body = document.getElementById('resumen-body');
+  body.innerHTML = '<div class="empty"><div class="ei">⏳</div><p>Calculando…</p></div>';
+
+  const r = await api({ action:'resumenSemanal', adminPassword: S.adminPass });
+  if (!r.ok) { toast('❌ ' + r.error); return; }
+
+  const filas = r.filas.slice(1); // sin cabecera
+  if (!filas.length) {
+    body.innerHTML = '<div class="empty"><div class="ei">📊</div><p>Aún no hay datos de validaciones</p></div>';
+    return;
+  }
+
+  // Totales por profesor
+  const totales = {};
+  filas.forEach(f => { totales[f[1]] = (totales[f[1]]||0) + (parseInt(f[2])||0); });
+
+  const totalGlobal = Object.values(totales).reduce((a,b)=>a+b,0);
+
+  body.innerHTML = `
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        ${Object.entries(totales).map(([p,n])=>`
+          <div style="flex:1;text-align:center;background:var(--gris-claro);border-radius:10px;padding:14px 8px;">
+            <div class="res-num">${n}</div>
+            <div style="font-size:.75rem;color:var(--gris);margin-top:4px;">${p}</div>
+          </div>`).join('')}
+        <div style="flex:1;text-align:center;background:#e8f0fe;border-radius:10px;padding:14px 8px;">
+          <div class="res-num">${totalGlobal}</div>
+          <div style="font-size:.75rem;color:var(--gris);margin-top:4px;">Total</div>
+        </div>
+      </div>
+      <table class="res-table">
+        <thead><tr><th>Semana</th><th>Profesor</th><th>Tickets</th></tr></thead>
+        <tbody>
+          ${filas.map(f=>`<tr><td style="font-size:.8rem;">${f[0]}</td><td>${f[1]}</td>
+            <td style="font-weight:700;color:var(--azul);">${f[2]}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+//  ESCÁNER QR
+// ══════════════════════════════════════════════
+function abrirScanner() {
+  document.getElementById('scan-nombre').textContent = S.nombre;
+  irA('s-scanner');
+  iniciarScanner();
+}
+
+function iniciarScanner() {
+  if (S.escaneando) return;
+  const readerEl = document.getElementById('qr-reader');
+  readerEl.innerHTML = '';
+  qrScanner = new Html5Qrcode('qr-reader');
+
+  const config = { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1.0 };
+
+  qrScanner.start(
+    { facingMode: 'environment' },
+    config,
+    async (decoded) => {
+      if (S.procesando) return;
+      S.procesando = true;
+      await validarTicket(decoded);
+      setTimeout(() => { S.procesando = false; }, 2000);
+    },
+    () => {} // ignorar errores de frame
+  ).then(() => { S.escaneando = true; })
+   .catch(e => { toast('❌ No se pudo acceder a la cámara: ' + e); });
+}
+
+function pararScanner() {
+  if (qrScanner && S.escaneando) {
+    qrScanner.stop().catch(()=>{});
+    S.escaneando = false;
+  }
+  const prev = document.getElementById('s-scanner').dataset.prev || (S.rol==='admin'?'s-home':'s-login');
+  irA(prev);
+}
+
+async function validarTicket(qrData) {
+  mostrarLoader('Validando ticket…');
+  const r = await api({ action:'validarTicket', qrData, profesor: S.nombre });
+  ocultarLoader();
+  mostrarResultadoValidacion(r);
+}
+
+function mostrarResultadoValidacion(r) {
+  const modal = document.getElementById('modal-val');
+  const icon  = document.getElementById('val-icon');
+  const titulo= document.getElementById('val-titulo');
+  const info  = document.getElementById('val-info');
+  const extra = document.getElementById('val-extra');
+
+  if (r.ok && r.estado === 'VALIDADO') {
+    icon.textContent  = '✅';
+    titulo.textContent= '¡Ticket válido!';
+    titulo.style.color= 'var(--verde)';
+    info.innerHTML    = `<strong>${r.alumno}</strong><span>Permiso ${r.permiso}</span>`;
+    extra.textContent = 'Práctica registrada correctamente.';
+  } else if (r.estado === 'YA_USADO') {
+    icon.textContent  = '🚫';
+    titulo.textContent= 'Ya utilizado';
+    titulo.style.color= 'var(--rojo)';
+    info.innerHTML    = `<strong>${r.alumno}</strong><span>Permiso ${r.permiso}</span>`;
+    extra.textContent = `Usado por ${r.profesor} el ${r.fechaUso}`;
+  } else if (r.estado === 'INVALIDO') {
+    icon.textContent  = '⚠️';
+    titulo.textContent= 'QR no válido';
+    titulo.style.color= 'var(--naranja)';
+    info.innerHTML    = '<span>Este código no pertenece al sistema.</span>';
+    extra.textContent = '';
+  } else {
+    icon.textContent  = '❓';
+    titulo.textContent= 'Ticket no encontrado';
+    titulo.style.color= 'var(--gris)';
+    info.innerHTML    = '<span>' + (r.error||'Error desconocido') + '</span>';
+    extra.textContent = '';
+  }
+
+  modal.style.display = 'flex';
+}
+
+function cerrarModal() {
+  document.getElementById('modal-val').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+//  UTILIDADES UI
+// ══════════════════════════════════════════════
+function mostrarLoader(txt) {
+  document.getElementById('loader-txt').textContent = txt;
+  document.getElementById('loader').style.display   = 'flex';
+}
+function ocultarLoader() {
+  document.getElementById('loader').style.display = 'none';
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
